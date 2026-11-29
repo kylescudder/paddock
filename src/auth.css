@@ -12,8 +12,8 @@
 @source './components/auth';
 @source './components/ui';
 @source './components/BetterAuthUserMenu.tsx';
-@source './routes/auth.$path.tsx';
-@source './routes/profile.tsx';
+@source './views/AuthPage.tsx';
+@source './views/ProfilePage.tsx';
 
 /* Paddock is a dark interface, so shadcn's dark variants always apply. */
 @custom-variant dark (&:is(*));

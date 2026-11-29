@@ -1,16 +1,9 @@
-import type { ReactNode } from 'react'
 import type { QueryClient } from '@tanstack/react-query'
-import { QueryClientProvider } from '@tanstack/react-query'
-import {
-  HeadContent,
-  Outlet,
-  Scripts,
-  createRootRouteWithContext
-} from '@tanstack/react-router'
+import { createRootRouteWithContext } from '@tanstack/react-router'
 import { getAppConfig } from '../lib/config'
-import { Toaster } from '@/components/ui/sonner'
 import appCss from '../styles.css?url'
 import authCss from '../auth.css?url'
+import { RootComponent } from '../views/RootLayout'
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   {
@@ -45,21 +38,3 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     )
   }
 )
-
-function RootComponent() {
-  const { queryClient } = Route.useRouteContext()
-  return (
-    <html lang='en'>
-      <head>
-        <HeadContent />
-      </head>
-      <body>
-        <QueryClientProvider client={queryClient}>
-          <Outlet />
-        </QueryClientProvider>
-        <Toaster />
-        <Scripts />
-      </body>
-    </html>
-  )
-}
