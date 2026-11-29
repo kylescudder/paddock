@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { AdminGate, App } from '../components/App'
+import { Admin } from '../views/Admin'
 
 export const Route = createFileRoute('/admin')({
   component: Admin,
@@ -8,23 +8,3 @@ export const Route = createFileRoute('/admin')({
       ? { studio: search.studio }
       : {}
 })
-
-function Admin() {
-  const { app } = Route.useRouteContext()
-  const { studio } = Route.useSearch()
-  const navigate = Route.useNavigate()
-  return (
-    <App admin>
-      {(notify) => (
-        <AdminGate
-          authConfigured={app.authConfigured}
-          notify={notify}
-          studio={studio}
-          openStudio={(eventId) =>
-            void navigate({ search: eventId ? { studio: eventId } : {} })
-          }
-        />
-      )}
-    </App>
-  )
-}
