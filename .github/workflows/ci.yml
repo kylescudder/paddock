@@ -51,7 +51,7 @@ jobs:
   e2e:
     name: E2E tests
     runs-on: ubuntu-26.04
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -80,7 +80,10 @@ jobs:
           include-hidden-files: true
           name: e2e-evidence
           retention-days: 7
+          # Never the signed-in storage state in .local/e2e/auth-state.json.
           path: |
-            .local/emby-selection/report/
-            .local/emby-selection/test-results/
+            .local/e2e/report/
+            .local/e2e/test-results/
+            .local/e2e/screenshots/
+            .local/e2e/results.json
             artifacts/e2e-ci/
