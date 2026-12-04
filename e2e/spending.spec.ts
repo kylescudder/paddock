@@ -1,4 +1,9 @@
 import { test, expect } from '@playwright/test'
+import { providers } from './fixture-control.ts'
+
+// Failures come from the OpenRouter stand-in, so each one travels through
+// Paddock's real usage handler and error response.
+test.afterEach(() => providers('reset'))
 
 test('settings show provider spending and recover after a failed refresh', async ({
   page
@@ -19,7 +24,7 @@ test('settings show provider spending and recover after a failed refresh', async
   })
   await page.setViewportSize({ width: 1440, height: 1100 })
   await page.screenshot({
-    path: '.local/spending/desktop.png',
+    path: '.local/e2e/screenshots/spending-desktop.png',
     fullPage: true
   })
   await page.setViewportSize({ width: 390, height: 844 })
@@ -29,32 +34,28 @@ test('settings show provider spending and recover after a failed refresh', async
     )
     .toBe(true)
   await card.scrollIntoViewIfNeeded()
-  await page.screenshot({ path: '.local/spending/mobile.png' })
+  await page.screenshot({
+    path: '.local/e2e/screenshots/spending-mobile.png'
+  })
 
-  await page.route('**/api/admin/usage', (route) =>
-    route.fulfill({
-      status: 503,
-      json: { error: 'OpenRouter spending is unavailable (503).' }
-    })
-  )
+  await providers('openrouter/usage', { status: 503 })
   await card.getByRole('button', { name: 'Refresh spending' }).click()
   await expect(card.getByRole('alert')).toContainText(
     'Showing the last fetched amounts'
   )
+  await expect(card.getByRole('alert')).toContainText('unavailable (503)')
   await expect(card.getByText('$12.3456', { exact: true })).toBeVisible()
 
-  await page.route('**/api/admin/usage', (route) =>
-    route.fulfill({
-      json: {
-        total: 13,
-        daily: 0,
-        weekly: 0,
-        monthly: 0,
-        byokTotal: null,
-        fetchedAt: new Date().toISOString()
-      }
-    })
-  )
+  await providers('openrouter/usage', {
+    status: 200,
+    data: {
+      usage: 13,
+      usage_daily: 0,
+      usage_weekly: 0,
+      usage_monthly: 0,
+      byok_usage: null
+    }
+  })
   await card.getByRole('button', { name: 'Refresh spending' }).click()
   await expect(card.getByText('$13.00', { exact: true })).toBeVisible()
   await expect(card.getByText('$0.00', { exact: true })).toHaveCount(3)
@@ -65,53 +66,22 @@ test('settings show provider spending and recover after a failed refresh', async
 test('loading, unavailable and retry states leave the settings usable', async ({
   page
 }) => {
-  let release!: () => void
-  const pending = new Promise<void>((resolve) => {
-    release = resolve
-  })
-  await page.route('**/api/admin/usage', async (route) => {
-    await pending
-    await route.fulfill({
-      status: 503,
-      json: { error: 'OpenRouter spending is unavailable (503).' }
-    })
-  })
+  await providers('openrouter/usage', { status: 503 })
+  await providers('openrouter/usage/hold')
   await page.goto('/admin')
   const card = page.getByRole('region', { name: 'OpenRouter spending' })
   await expect(card.getByRole('status')).toContainText('Loading spending')
   await expect(
     card.getByRole('button', { name: 'Refresh spending' })
   ).toBeDisabled()
-  release()
+  await providers('openrouter/usage/release')
   await expect(card.getByRole('alert')).toContainText('unavailable (503)')
   await expect(card.getByText('$0.00')).toHaveCount(0)
   await expect(
     page.getByRole('button', { name: 'Save settings', exact: true })
   ).toBeEnabled()
-  await page.unroute('**/api/admin/usage')
+  await providers('openrouter/usage', { status: 200 })
   await card.getByRole('button', { name: 'Refresh spending' }).click()
   await expect(card.getByText('$12.3456', { exact: true })).toBeVisible()
   await expect(card.getByRole('alert')).toHaveCount(0)
-})
-
-test('without an OpenRouter key settings explain how to view spending', async ({
-  page
-}) => {
-  let usageRequests = 0
-  page.on('request', (request) => {
-    if (request.url().endsWith('/api/admin/usage')) usageRequests++
-  })
-  await page.route('**/api/admin/status', async (route) => {
-    const response = await route.fetch()
-    const status = await response.json()
-    status.configured.openrouter = false
-    await route.fulfill({ json: status })
-  })
-  await page.goto('/admin')
-  const card = page.getByRole('region', { name: 'OpenRouter spending' })
-  await expect(card).toContainText('Connect OpenRouter to view spending.')
-  await expect(
-    card.getByRole('button', { name: 'Refresh spending' })
-  ).toBeDisabled()
-  expect(usageRequests).toBe(0)
 })

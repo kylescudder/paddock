@@ -1,19 +1,14 @@
 import { test, expect } from '@playwright/test'
 
+// A real signed-out visitor: no stored session, so Better Auth answers
+// get-session with null.
+test.use({ storageState: { cookies: [], origins: [] } })
+
 test('signed-out visitors can open the owner sign-in page at desktop and phone widths', async ({
   page
 }) => {
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
-  // The e2e server answers every session request with a signed-in owner.
-  // Better Auth returns a null session for a signed-out visitor.
-  await page.route('**/api/auth/get-session', (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: 'null'
-    })
-  )
   await page.setViewportSize({ width: 1280, height: 900 })
   await page.goto('/auth/sign-in')
   await expect(
@@ -22,10 +17,10 @@ test('signed-out visitors can open the owner sign-in page at desktop and phone w
   await expect(
     page.getByText('Sign in with your approved account to manage Paddock.')
   ).toBeVisible()
-  const form = page.locator('.paddock-auth')
-  await expect(form.locator('input, button').first()).toBeVisible()
+  await expect(page.getByLabel('Email', { exact: true })).toBeVisible()
+  await expect(page.getByLabel('Password', { exact: true })).toBeVisible()
   await page.screenshot({
-    path: '.local/sign-in/desktop.png',
+    path: '.local/e2e/screenshots/sign-in-desktop.png',
     fullPage: true
   })
 
@@ -39,7 +34,7 @@ test('signed-out visitors can open the owner sign-in page at desktop and phone w
     )
     .toBe(true)
   await page.screenshot({
-    path: '.local/sign-in/mobile.png',
+    path: '.local/e2e/screenshots/sign-in-mobile.png',
     fullPage: true
   })
   expect(errors).toEqual([])
