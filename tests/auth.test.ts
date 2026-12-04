@@ -1,9 +1,12 @@
 import { afterAll, test } from 'bun:test'
 import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
+import { hashPassword } from 'better-auth/crypto'
 import postgres from 'postgres'
 import { drizzle } from 'drizzle-orm/postgres-js'
 import { migrate } from '../server/migrations.ts'
 import * as schema from '../server/schema.ts'
+import { authAccount, authUser } from '../server/auth-schema.ts'
 import { createPaddockAuth } from '../server/auth-factory.ts'
 import sharp from 'sharp'
 import { authHandler, profileHandler, type AuthAccess } from '../server/auth.ts'
@@ -479,6 +482,91 @@ test('password, reset and magic links are allowlisted, single-use, same-site and
     SELECT count(*)::int AS users FROM auth_user
     WHERE email = 'stranger@example.com'`
   assert.equal(strangers.users, 0)
+})
+
+test('sign-in is refused, without starting a session, for removed or unverified addresses', async () => {
+  const fixture = await authFixture()
+  const password = 'Disposable Password123!'
+  async function credentialUser(email: string, emailVerified: boolean) {
+    const id = randomUUID()
+    await db
+      .insert(authUser)
+      .values({ id, name: 'Fixture', email, emailVerified })
+    await db.insert(authAccount).values({
+      id: randomUUID(),
+      accountId: id,
+      providerId: 'credential',
+      userId: id,
+      password: await hashPassword(password)
+    })
+    return id
+  }
+  const sessionsFor = async (userId: string) =>
+    (await sql`SELECT 1 FROM auth_session WHERE user_id = ${userId}`).length
+  const removed = await credentialUser('removed@example.test', true)
+  const unverified = await credentialUser('second@thescudders.test', false)
+  const owner = await credentialUser('owner@thescudders.test', true)
+
+  // A wrong password still gets the ordinary answer, so the refusal below
+  // reveals nothing to someone who does not hold the credential.
+  assert.equal(
+    (
+      await fixture.request('/sign-in/email', {
+        email: 'removed@example.test',
+        password: 'not-the-password'
+      })
+    ).status,
+    401
+  )
+  // Better Auth refuses unverified passwords itself ("Email not verified");
+  // the session hook is what stops the removed address.
+  for (const [email, userId, message] of [
+    ['removed@example.test', removed, 'This account does not have access.'],
+    ['second@thescudders.test', unverified, 'Email not verified']
+  ] as const) {
+    await sql`DELETE FROM auth_rate_limit`
+    const refused = await fixture.request('/sign-in/email', {
+      email,
+      password
+    })
+    assert.equal(refused.status, 403, email)
+    assert.equal((await refused.json()).message, message, email)
+    assert.equal(mergeCookies(refused).includes('session_token'), false)
+    assert.equal(await sessionsFor(userId), 0, email)
+  }
+
+  // Removing an address revokes sign-in for an account that used to work.
+  await sql`DELETE FROM auth_rate_limit`
+  const signedIn = await fixture.request('/sign-in/email', {
+    email: 'owner@thescudders.test',
+    password
+  })
+  assert.equal(signedIn.status, 200, await signedIn.clone().text())
+  const revokedAuth = createPaddockAuth(db, {
+    baseURL: origin,
+    secret,
+    allowedEmails: ['second@thescudders.test'],
+    dailyEmailLimit: 40
+  })
+  await sql`DELETE FROM auth_rate_limit`
+  const revoked = await revokedAuth.handler(
+    new Request(origin + '/api/auth/sign-in/email', {
+      method: 'POST',
+      headers: {
+        Origin: origin,
+        'Content-Type': 'application/json',
+        'CF-Connecting-IP': '203.0.113.240'
+      },
+      body: JSON.stringify({ email: 'owner@thescudders.test', password })
+    })
+  )
+  assert.equal(revoked.status, 403)
+  assert.equal(
+    (await revoked.json()).message,
+    'This account does not have access.'
+  )
+  assert.equal(mergeCookies(revoked).includes('session_token'), false)
+  assert.equal(await sessionsFor(owner), 1)
 })
 
 test('profile updates accept names, and no outside photo, from this site, for an owner', async () => {
