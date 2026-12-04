@@ -8,7 +8,11 @@ import type {
 } from '../shared/types.ts'
 import { Store } from './db.ts'
 
-const base = 'https://openrouter.ai/api/v1'
+// OPENROUTER_API_URL lets the browser tests point at a loopback provider
+// fixture. Hosts leave it unset; it is never exposed to the frontend.
+const base = (
+  process.env.OPENROUTER_API_URL || 'https://openrouter.ai/api/v1'
+).replace(/\/+$/, '')
 const usageSchema = z.object({
   data: z.object({
     usage: z.number().nonnegative(),
