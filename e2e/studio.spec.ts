@@ -1,5 +1,19 @@
 import { test, expect, type Page } from '@playwright/test'
 
+type Colour = {
+  linked: boolean
+  colour: string
+  sessions: Record<string, string | undefined>
+}
+// The parts of GET /api/admin/studio/:eventId this test reads.
+type StudioDraftState = {
+  versions: { id: string; number: number }[]
+  draft: {
+    selectedVersionId: string | null
+    colours: { title: Colour; session: Colour }
+  } | null
+}
+
 const shots = '.local/e2e/screenshots/studio'
 const preview = (page: Page) =>
   page.getByRole('img', { name: /thumbnail preview/ })
@@ -94,8 +108,29 @@ test('refine a thumbnail with feedback, recolour overlays per session, and appro
   await page.screenshot({ path: `${shots}/mobile.png`, fullPage: true })
   await page.setViewportSize({ width: 1440, height: 1000 })
 
-  // The draft is shared and survives leaving the studio.
-  await page.waitForTimeout(800)
+  // The draft is shared and survives leaving the studio. Edits are saved
+  // shortly after the last change, so wait until the server has this draft.
+  await expect
+    .poll(async () => {
+      const studio: StudioDraftState = await (
+        await page.request.get('/api/admin/studio/2026-singapore')
+      ).json()
+      const draft = studio.draft
+      return {
+        version:
+          studio.versions.find(({ id }) => id === draft?.selectedVersionId)
+            ?.number ?? null,
+        title: draft?.colours.title.colour ?? null,
+        sessionLinked: draft?.colours.session.linked ?? null,
+        race: draft?.colours.session.sessions.race ?? null
+      }
+    })
+    .toEqual({
+      version: 3,
+      title: '#ffd400',
+      sessionLinked: false,
+      race: '#00e5ff'
+    })
   await page.reload()
   await expect(revised).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByLabel('Venue title colour hex')).toHaveValue('#ffd400')
