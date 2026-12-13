@@ -17,7 +17,7 @@ test('an unknown URL answers 404 with a way back to the collection', async ({
     path: '.local/not-found/desktop.png',
     fullPage: true
   })
-  await page.getByRole('link', { name: 'Return to the collection' }).click()
+  await page.getByRole('link', { name: 'Back to the collection' }).click()
   await expect(page).toHaveURL(/\/$/)
   await expect(
     page.getByRole('heading', {

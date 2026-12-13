@@ -4,6 +4,7 @@ import { getAppConfig } from '../lib/config'
 import appCss from '../styles.css?url'
 import authCss from '../auth.css?url'
 import { RootComponent } from '../views/RootLayout'
+import { NotFound } from '../views/NotFound'
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   {
@@ -28,13 +29,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       ]
     }),
     component: RootComponent,
-    notFoundComponent: () => (
-      <div className='fatal'>
-        <h1>This lap doesn’t exist.</h1>
-        <p>
-          <a href='/'>Return to the collection</a>
-        </p>
-      </div>
-    )
+    notFoundComponent: NotFound
   }
 )
