@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { owner } from '../../../../server/api.ts'
+import { methodNotAllowed } from '../../../../server/methods.ts'
 
 export const Route = createFileRoute('/api/admin/usage')({
-  server: { handlers: { GET: owner.usage } }
+  server: { handlers: { GET: owner.usage, ANY: methodNotAllowed('GET') } }
 })
