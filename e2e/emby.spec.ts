@@ -38,7 +38,7 @@ test('choose a show, review guesses, save mappings and recover from empty/error 
   ).toBeEnabled()
   await page.setViewportSize({ width: 1440, height: 1100 })
   await page.screenshot({
-    path: '.local/emby-selection/desktop.png',
+    path: '.local/e2e/screenshots/emby-desktop.png',
     fullPage: true
   })
   await page.setViewportSize({ width: 390, height: 844 })
@@ -48,7 +48,7 @@ test('choose a show, review guesses, save mappings and recover from empty/error 
     )
     .toBe(true)
   await page.screenshot({
-    path: '.local/emby-selection/mobile.png',
+    path: '.local/e2e/screenshots/emby-mobile.png',
     fullPage: true
   })
   await page.getByRole('button', { name: 'Save 2 suggestions' }).click()

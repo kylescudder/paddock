@@ -13,6 +13,7 @@ export default tseslint.config(
       'artifacts/**',
       'playwright-report/**',
       'test-results/**',
+      '.local/**',
       '**/routeTree.gen.ts',
       'deploy/receiver/**'
     ]
@@ -45,6 +46,21 @@ export default tseslint.config(
       'react-refresh/only-export-components': [
         'warn',
         { allowConstantExport: true }
+      ]
+    }
+  },
+  {
+    // Focused, skipped or placeholder tests would pass CI while checking less.
+    files: ['tests/**/*.ts', 'e2e/**/*.ts', 'src/**/*.test.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            'MemberExpression[property.name=/^(only|skip|todo|fixme|skipIf|todoIf)$/]',
+          message:
+            'Do not commit focused, skipped or placeholder tests; fix or remove them.'
+        }
       ]
     }
   },

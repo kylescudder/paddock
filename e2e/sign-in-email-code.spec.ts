@@ -1,24 +1,23 @@
-import { test, expect } from '@playwright/test'
+import { test, expect, type Request } from '@playwright/test'
 
 // Covers the signed-out email-code sign-in form, which is built on the
-// TanStack form library: field validation on submit and the send-code request.
-test.beforeEach(async ({ page }) => {
-  await page.route('**/api/auth/get-session', (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: 'null'
-    })
-  )
+// TanStack form library: field validation on submit and the send-code request
+// to the real Better Auth endpoint. Outside production Paddock has no mail
+// provider, so the code is accepted but never delivered.
+test.use({
+  storageState: { cookies: [], origins: [] },
+  extraHTTPHeaders: { 'cf-connecting-ip': '192.0.2.40' }
 })
+
+const isSendCode = (request: Request) =>
+  request.url().endsWith('/api/auth/email-otp/send-verification-otp')
 
 test('sign-in rejects a malformed email address without requesting a code', async ({
   page
 }) => {
   let sendRequests = 0
-  await page.route('**/api/auth/email-otp/send-verification-otp', (route) => {
-    sendRequests += 1
-    return route.fulfill({ status: 200, json: { success: true } })
+  page.on('request', (request) => {
+    if (isSendCode(request)) sendRequests += 1
   })
   await page.goto('/auth/email-otp')
   await page.waitForLoadState('networkidle')
@@ -33,17 +32,22 @@ test('sign-in rejects a malformed email address without requesting a code', asyn
 test('a valid email requests a sign-in code and shows the code step', async ({
   page
 }) => {
-  const bodies: unknown[] = []
-  await page.route('**/api/auth/email-otp/send-verification-otp', (route) => {
-    bodies.push(route.request().postDataJSON())
-    return route.fulfill({ status: 200, json: { success: true } })
-  })
   await page.goto('/auth/email-otp')
   await page.waitForLoadState('networkidle')
-  await page.locator('#email').fill('Owner@Paddock.test')
+  await page
+    .locator('#email')
+    .fill(process.env.E2E_USERNAME!.replace(/^./, (c) => c.toUpperCase()))
+  const sent = page.waitForResponse((response) =>
+    isSendCode(response.request())
+  )
   await page.getByRole('button', { name: 'Send code', exact: true }).click()
+  const response = await sent
+  expect(response.status()).toBe(200)
+  expect(response.request().postDataJSON()).toEqual({
+    email: process.env.E2E_USERNAME,
+    type: 'sign-in'
+  })
   await expect(
     page.getByRole('button', { name: 'Verify code', exact: true })
   ).toBeVisible()
-  expect(bodies).toEqual([{ email: 'owner@paddock.test', type: 'sign-in' }])
 })

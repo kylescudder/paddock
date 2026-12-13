@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 
-const shots = '.local/studio'
+const shots = '.local/e2e/screenshots/studio'
 const preview = (page: Page) =>
   page.getByRole('img', { name: /thumbnail preview/ })
 // Glyph paths are drawn in order: title, session label, then year/round.
