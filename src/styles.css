@@ -1477,18 +1477,6 @@ img {
 .job-row > .badge {
   margin-left: auto;
 }
-.fatal {
-  margin: 80px auto;
-  padding: 30px;
-  max-width: 650px;
-}
-.fatal h1 {
-  font-size: 32px;
-}
-.fatal p {
-  margin-top: 20px;
-  color: var(--muted);
-}
 .featured {
   aspect-ratio: auto;
   display: flex;
@@ -2404,4 +2392,56 @@ img {
   margin-top: 16px;
   font-size: 13px;
   color: #99a68b;
+}
+
+/* Not-found page: the gallery hero, with an empty artwork frame */
+.not-found {
+  max-width: 1220px;
+  margin: 0 auto;
+  padding-bottom: 80px;
+}
+.not-found > .hero {
+  margin-top: clamp(34px, 9vh, 96px);
+}
+.not-found .hero-copy > p {
+  max-width: 380px;
+  font-size: 13px;
+  line-height: 1.8;
+}
+.not-found-back {
+  margin-top: 28px;
+  min-height: 44px;
+  padding: 12px 18px;
+  font-size: 13px;
+}
+.not-found-art {
+  box-shadow: none;
+}
+.not-found-art > .featured-top {
+  align-items: center;
+  font-size: 10px;
+  letter-spacing: 0.2px;
+  color: #b7bfae;
+}
+.not-found-frame {
+  aspect-ratio: 16/9;
+  display: grid;
+  place-items: center;
+  color: #66745f;
+  background: repeating-linear-gradient(
+    -24deg,
+    transparent 0 22px,
+    #ffffff05 22px 44px
+  );
+}
+@media (max-width: 570px) {
+  .not-found > .hero {
+    margin-top: 29px;
+  }
+  .not-found .hero-copy > p {
+    font-size: 12px;
+  }
+  .not-found-back {
+    width: 100%;
+  }
 }
