@@ -10,6 +10,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   check:
+    name: Check
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     services:
@@ -51,7 +52,7 @@ jobs:
         run: docker build --build-arg PADDOCK_REVISION="$GITHUB_SHA" -t paddock:ci .
 
   e2e:
-    name: E2E tests
+    name: E2E
     runs-on: ubuntu-26.04
     timeout-minutes: 25
     steps:
