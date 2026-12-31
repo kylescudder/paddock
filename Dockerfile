@@ -1,4 +1,4 @@
-ARG BUN_IMAGE=oven/bun@sha256:1d22548f177f4ff38e0c15baa3c2c46c6c2060ba2d1bc573bb4720b407548f1d
+ARG BUN_IMAGE=oven/bun@sha256:01967713f1169462f5d7a800801b3371a1061262bb44b9425a9049cee5d8eed8
 FROM ${BUN_IMAGE} AS build
 WORKDIR /app
 # Do not install the Git pre-commit hook in image builds.
