@@ -26,6 +26,7 @@ beforeAll(async () => {
     HTMLInputElement: browser.HTMLInputElement,
     Node: browser.Node,
     Element: browser.Element,
+    EventTarget: browser.EventTarget,
     Image: browser.Image,
     Event: browser.Event,
     InputEvent: browser.InputEvent,
